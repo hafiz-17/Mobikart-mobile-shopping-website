@@ -1,0 +1,222 @@
+{% extends 'shop/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="text-center mb-5">
+        <h1 class="display-5 mb-3">
+            <i class="fas fa-user-circle me-3"></i>My Profile
+        </h1>
+        <p class="text-secondary">Manage your account information</p>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Profile Sidebar -->
+        <div class="col-lg-4">
+            <div class="card glass text-center p-4 mb-4">
+                <div class="mb-3">
+                    <div class="avatar-wrapper mx-auto mb-3" style="width: 120px; height: 120px; border-radius: 50%; background: var(--gradient-1); display: flex; align-items: center; justify-content: center; font-size: 3rem; color: white; box-shadow: var(--shadow-lg);">
+                        {{ user.username|first|upper }}
+                    </div>
+                </div>
+                <h4 class="mb-2">{{ user.username }}</h4>
+                <p class="text-muted mb-0">{{ user.email }}</p>
+                <hr style="border-color: var(--border-color);">
+                <p class="text-secondary small mb-0">
+                    <i class="fas fa-calendar-alt me-2"></i>Member since {{ user.date_joined|date:"M Y" }}
+                </p>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="card glass p-4">
+                <h5 class="mb-4">
+                    <i class="fas fa-chart-line me-2"></i>Account Statistics
+                </h5>
+                <div class="row text-center g-3">
+                    <div class="col-6">
+                        <div class="stat-box p-3" style="background: var(--bg-tertiary); border-radius: 10px;">
+                            <i class="fas fa-shopping-cart fa-2x mb-2" style="background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent;"></i>
+                            <h4 class="mb-0">{{ total_orders }}</h4>
+                            <small class="text-muted">Total Orders</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-box p-3" style="background: var(--bg-tertiary); border-radius: 10px;">
+                            <i class="fas fa-box fa-2x mb-2" style="background: var(--gradient-2); -webkit-background-clip: text; -webkit-text-fill-color: transparent;"></i>
+                            <h4 class="mb-0">{{ delivered_orders }}</h4>
+                            <small class="text-muted">Delivered</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-box p-3" style="background: var(--bg-tertiary); border-radius: 10px;">
+                            <i class="fas fa-truck fa-2x mb-2" style="background: var(--gradient-3); -webkit-background-clip: text; -webkit-text-fill-color: transparent;"></i>
+                            <h4 class="mb-0">{{ shipped_orders }}</h4>
+                            <small class="text-muted">In Transit</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-box p-3" style="background: var(--bg-tertiary); border-radius: 10px;">
+                            <i class="fas fa-rupee-sign fa-2x mb-2" style="background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent;"></i>
+                            <h4 class="mb-0">₹{{ total_spent|floatformat:0 }}</h4>
+                            <small class="text-muted">Total Spent</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Profile Form -->
+        <div class="col-lg-8">
+            <div class="card glass mb-4">
+                <div class="card-body p-4">
+                    <h5 class="mb-4">
+                        <i class="fas fa-user-edit me-2"></i>Personal Information
+                    </h5>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="first_name" class="form-label">First Name</label>
+                                <input type="text" class="form-control" id="first_name" value="{{ user.first_name }}" disabled>
+                                <small class="text-muted">Contact admin to update</small>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="last_name" class="form-label">Last Name</label>
+                                <input type="text" class="form-control" id="last_name" value="{{ user.last_name }}" disabled>
+                                <small class="text-muted">Contact admin to update</small>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="username" class="form-label">Username</label>
+                                <input type="text" class="form-control" id="username" value="{{ user.username }}" disabled>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="email" class="form-label">Email</label>
+                                <input type="email" class="form-control" id="email" value="{{ user.email }}" disabled>
+                            </div>
+                        </div>
+                        
+                        <hr style="border-color: var(--border-color);">
+                        
+                        <h5 class="mb-3">
+                            <i class="fas fa-map-marker-alt me-2"></i>Contact Information
+                        </h5>
+                        
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">Phone Number</label>
+                            <div class="input-group">
+                                <span class="input-group-text" style="background: var(--bg-tertiary); border-color: var(--border-color); color: var(--text-primary);">
+                                    <i class="fas fa-phone"></i>
+                                </span>
+                                <input type="tel" class="form-control" id="phone" name="phone" 
+                                       value="{{ profile.phone }}" placeholder="+91 9876543210">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="address" class="form-label">Street Address</label>
+                            <textarea class="form-control" id="address" name="address" rows="3" 
+                                      placeholder="123 Main Street, Apartment 4B">{{ profile.address }}</textarea>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="city" class="form-label">City</label>
+                                <input type="text" class="form-control" id="city" name="city" 
+                                       value="{{ profile.city }}" placeholder="Mumbai">
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label for="state" class="form-label">State</label>
+                                <input type="text" class="form-control" id="state" name="state" 
+                                       value="{{ profile.state }}" placeholder="Maharashtra">
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label for="pincode" class="form-label">Pincode</label>
+                                <input type="text" class="form-control" id="pincode" name="pincode" 
+                                       value="{{ profile.pincode }}" placeholder="400001">
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary btn-lg glow-on-hover">
+                            <i class="fas fa-save me-2"></i>Update Profile
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Recent Orders -->
+            <div class="card glass">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h5 class="mb-0">
+                            <i class="fas fa-history me-2"></i>Recent Orders
+                        </h5>
+                        <a href="{% url 'order_list' %}" class="btn btn-sm btn-outline-primary">
+                            View All <i class="fas fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                    
+                    {% if recent_orders %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Order #</th>
+                                        <th>Date</th>
+                                        <th>Amount</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in recent_orders %}
+                                    <tr>
+                                        <td><strong>{{ order.order_number }}</strong></td>
+                                        <td>{{ order.created_at|date:"M d, Y" }}</td>
+                                        <td>₹{{ order.total_amount }}</td>
+                                        <td>
+                                            {% if order.status == 'pending' %}
+                                                <span class="badge bg-warning">{{ order.get_status_display }}</span>
+                                            {% elif order.status == 'processing' %}
+                                                <span class="badge bg-info">{{ order.get_status_display }}</span>
+                                            {% elif order.status == 'shipped' %}
+                                                <span class="badge bg-primary">{{ order.get_status_display }}</span>
+                                            {% elif order.status == 'delivered' %}
+                                                <span class="badge bg-success">{{ order.get_status_display }}</span>
+                                            {% else %}
+                                                <span class="badge bg-danger">{{ order.get_status_display }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <a href="{% url 'order_detail' order.id %}" class="btn btn-sm btn-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-box-open fa-3x mb-3" style="color: var(--text-muted);"></i>
+                            <p class="text-muted">No orders yet</p>
+                            <a href="{% url 'product_list' %}" class="btn btn-primary">
+                                <i class="fas fa-shopping-bag me-2"></i>Start Shopping
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

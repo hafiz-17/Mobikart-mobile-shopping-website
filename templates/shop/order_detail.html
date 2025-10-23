@@ -1,0 +1,186 @@
+{% extends 'shop/base.html' %}
+
+{% block content %}
+<div class="container my-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}" style="color: var(--accent-primary);">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'order_list' %}" style="color: var(--accent-primary);">Orders</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ order.order_number }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <!-- Order Header -->
+            <div class="card glass p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h3 class="mb-2">Order #{{ order.order_number }}</h3>
+                        <p class="text-muted mb-0">
+                            <i class="fas fa-calendar me-2"></i>{{ order.created_at|date:"F d, Y h:i A" }}
+                        </p>
+                    </div>
+                    <a href="{% url 'download_invoice' order.id %}" class="btn btn-success">
+                        <i class="fas fa-download me-2"></i>Download Invoice
+                    </a>
+                </div>
+                
+                <div class="row text-center mt-4">
+                    <div class="col-md-4">
+                        <div class="p-3">
+                            <h6 class="text-muted mb-2">Order Status</h6>
+                            {% if order.status == 'pending' %}
+                                <span class="badge bg-warning" style="font-size: 1rem;">
+                                    <i class="fas fa-clock me-1"></i>{{ order.get_status_display }}
+                                </span>
+                            {% elif order.status == 'processing' %}
+                                <span class="badge bg-info" style="font-size: 1rem;">
+                                    <i class="fas fa-cog fa-spin me-1"></i>{{ order.get_status_display }}
+                                </span>
+                            {% elif order.status == 'shipped' %}
+                                <span class="badge bg-primary" style="font-size: 1rem;">
+                                    <i class="fas fa-shipping-fast me-1"></i>{{ order.get_status_display }}
+                                </span>
+                            {% elif order.status == 'delivered' %}
+                                <span class="badge bg-success" style="font-size: 1rem;">
+                                    <i class="fas fa-check-circle me-1"></i>{{ order.get_status_display }}
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger" style="font-size: 1rem;">
+                                    <i class="fas fa-times-circle me-1"></i>{{ order.get_status_display }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3">
+                            <h6 class="text-muted mb-2">Payment Status</h6>
+                            {% if order.payment_status %}
+                                <span class="badge bg-success" style="font-size: 1rem;">
+                                    <i class="fas fa-check-circle me-1"></i>Paid
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger" style="font-size: 1rem;">
+                                    <i class="fas fa-times-circle me-1"></i>Pending
+                                </span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3">
+                            <h6 class="text-muted mb-2">Total Amount</h6>
+                            <h4 class="price-tag mb-0">₹{{ order.total_amount }}</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Order Items -->
+            <div class="card glass">
+                <div class="card-body p-4">
+                    <h5 class="mb-4">
+                        <i class="fas fa-shopping-bag me-2"></i>Order Items
+                    </h5>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th class="text-center">Quantity</th>
+                                    <th class="text-end">Price</th>
+                                    <th class="text-end">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items.all %}
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            {% if item.product.image %}
+                                                <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" 
+                                                     style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;" class="me-3">
+                                            {% endif %}
+                                            <div>
+                                                <h6 class="mb-0">{{ item.product.name }}</h6>
+                                                <small class="text-muted">{{ item.product.brand }}</small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-center align-middle">
+                                        <span class="badge" style="background: var(--bg-tertiary); color: var(--text-primary); font-size: 1rem;">
+                                            {{ item.quantity }}
+                                        </span>
+                                    </td>
+                                    <td class="text-end align-middle">₹{{ item.price }}</td>
+                                    <td class="text-end align-middle"><strong>₹{{ item.subtotal }}</strong></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-light">
+                                    <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                    <td class="text-end">
+                                        <h5 class="price-tag mb-0">₹{{ order.total_amount }}</h5>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Shipping Information -->
+            <div class="card glass mb-4">
+                <div class="card-body p-4">
+                    <h5 class="mb-3">
+                        <i class="fas fa-shipping-fast me-2"></i>Shipping Information
+                    </h5>
+                    <hr style="border-color: var(--border-color);">
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-1">Name</h6>
+                        <p class="mb-0">{{ order.full_name }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-1">Phone</h6>
+                        <p class="mb-0">{{ order.phone }}</p>
+                    </div>
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-1">Email</h6>
+                        <p class="mb-0">{{ order.email }}</p>
+                    </div>
+                    <div class="mb-0">
+                        <h6 class="text-muted mb-1">Address</h6>
+                        <p class="mb-0">{{ order.address }}</p>
+                        <p class="mb-0">{{ order.city }}, {{ order.state }}</p>
+                        <p class="mb-0">{{ order.pincode }}</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Payment Information -->
+            <div class="card glass">
+                <div class="card-body p-4">
+                    <h5 class="mb-3">
+                        <i class="fas fa-credit-card me-2"></i>Payment Information
+                    </h5>
+                    <hr style="border-color: var(--border-color);">
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-1">Payment ID</h6>
+                        <p class="mb-0 small text-break">{{ order.payment_id }}</p>
+                    </div>
+                    <div class="mb-0">
+                        <h6 class="text-muted mb-1">Amount Paid</h6>
+                        <h5 class="price-tag mb-0">₹{{ order.total_amount }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

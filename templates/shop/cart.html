@@ -1,0 +1,356 @@
+{% extends 'shop/base.html' %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="text-center mb-5">
+        <h1 class="display-5 mb-3">
+            <i class="fas fa-shopping-cart me-3"></i>Shopping Cart
+        </h1>
+        <p class="text-secondary">Review your items before checkout</p>
+    </div>
+    
+    {% if cart_items %}
+        <div class="row g-4">
+            <div class="col-lg-8">
+                {% for item in cart_items %}
+                <div class="card glass mb-3">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <!-- Product Image -->
+                            <div class="col-md-2">
+                                {% if item.product.image %}
+                                    <img src="{{ item.product.image.url }}" class="img-fluid rounded" alt="{{ item.product.name }}" style="max-height: 100px; object-fit: cover;">
+                                {% else %}
+                                    <div class="d-flex align-items-center justify-content-center" style="height: 80px; background: var(--bg-tertiary); border-radius: 10px;">
+                                        <i class="fas fa-mobile-alt fa-2x text-muted"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Product Info -->
+                            <div class="col-md-3">
+                                <h5 class="mb-1">{{ item.product.name|truncatewords:5 }}</h5>
+                                <p class="text-muted small mb-1">
+                                    <i class="fas fa-tag me-1"></i>{{ item.product.brand }}
+                                </p>
+                                <p class="text-muted small mb-0">
+                                    <i class="fas fa-box me-1"></i>Stock: {{ item.product.stock }}
+                                </p>
+                            </div>
+                            
+                            <!-- Price -->
+                            <div class="col-md-2">
+                                <p class="mb-0"><strong>₹{{ item.product.price }}</strong></p>
+                                <small class="text-muted">per unit</small>
+                            </div>
+                            
+                            <!-- Quantity Controls -->
+                            <div class="col-md-3">
+                                <form method="post" action="{% url 'update_cart' item.id %}" id="form-{{ item.id }}">
+                                    {% csrf_token %}
+                                    
+                                    <!-- Quantity Input with Buttons -->
+                                    <div class="input-group input-group-sm mb-2">
+                                        <button class="btn btn-outline-secondary" 
+                                                type="button" 
+                                                onclick="decreaseQty({{ item.id }})">
+                                            <i class="fas fa-minus"></i>
+                                        </button>
+                                        
+                                        <input type="number" 
+                                               class="form-control text-center fw-bold" 
+                                               id="qty-{{ item.id }}" 
+                                               name="quantity" 
+                                               value="{{ item.quantity }}" 
+                                               min="1" 
+                                               max="{{ item.product.stock }}"
+                                               style="max-width: 70px;"
+                                               onchange="validateQty({{ item.id }}, {{ item.product.stock }})">
+                                        
+                                        <button class="btn btn-outline-secondary" 
+                                                type="button" 
+                                                onclick="increaseQty({{ item.id }}, {{ item.product.stock }})">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                    
+                                    <!-- Update Button -->
+                                    <button type="submit" 
+                                            class="btn btn-sm btn-primary w-100" 
+                                            id="update-btn-{{ item.id }}"
+                                            style="display: none;">
+                                        <i class="fas fa-check me-1"></i>Update
+                                    </button>
+                                    
+                                    <small class="text-muted d-block">Max: {{ item.product.stock }}</small>
+                                </form>
+                            </div>
+                            
+                            <!-- Subtotal & Remove -->
+                            <div class="col-md-2 text-end">
+                                <p class="mb-2"><strong>₹{{ item.subtotal }}</strong></p>
+                                <small class="text-muted d-block mb-2">Subtotal</small>
+                                <form method="post" action="{% url 'remove_from_cart' item.id %}" style="display: inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" 
+                                            class="btn btn-danger btn-sm" 
+                                            onclick="return confirm('Remove {{ item.product.name }} from cart?')">
+                                        <i class="fas fa-trash me-1"></i>Remove
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <!-- Continue Shopping Button -->
+                <div class="mt-3">
+                    <a href="{% url 'product_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Continue Shopping
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Order Summary -->
+            <div class="col-lg-4">
+                <div class="card glass sticky-top" style="top: 100px;">
+                    <div class="card-body">
+                        <h4 class="mb-4">
+                            <i class="fas fa-receipt me-2"></i>Order Summary
+                        </h4>
+                        <hr style="border-color: var(--border-color);">
+                        
+                        <!-- Summary Items -->
+                        <div class="mb-3">
+                            {% for item in cart_items %}
+                            <div class="d-flex justify-content-between mb-2">
+                                <small class="text-muted">{{ item.product.name|truncatewords:3 }} × {{ item.quantity }}</small>
+                                <small><strong>₹{{ item.subtotal }}</strong></small>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        <hr style="border-color: var(--border-color);">
+                        
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-secondary">Subtotal ({{ cart_items.count }} item{{ cart_items.count|pluralize }})</span>
+                            <strong>₹{{ total }}</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-secondary">Shipping</span>
+                            <strong class="text-success">Free</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="text-secondary">Tax</span>
+                            <strong>Included</strong>
+                        </div>
+                        
+                        <hr style="border-color: var(--border-color);">
+                        
+                        <div class="d-flex justify-content-between mb-4">
+                            <h5>Total</h5>
+                            <h5 class="price-tag" style="font-size: 2rem;">₹{{ total }}</h5>
+                        </div>
+                        
+                        <!-- Checkout Button -->
+                        <a href="{% url 'checkout' %}" class="btn btn-primary btn-lg w-100 glow-on-hover mb-2">
+                            <i class="fas fa-lock me-2"></i>Proceed to Checkout
+                        </a>
+                        
+                        <!-- Security Badge -->
+                        <div class="text-center mt-3">
+                            <small class="text-muted">
+                                <i class="fas fa-shield-alt me-1"></i>Secure Checkout
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Coupon Card (Optional) -->
+                <div class="card glass mt-3">
+                    <div class="card-body">
+                        <h6 class="mb-3">
+                            <i class="fas fa-tag me-2"></i>Have a Coupon?
+                        </h6>
+                        <div class="input-group">
+                            <input type="text" class="form-control" placeholder="Enter code">
+                            <button class="btn btn-outline-primary" type="button">Apply</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <!-- Empty Cart -->
+        <div class="card glass text-center p-5">
+            <i class="fas fa-shopping-cart fa-5x mb-4" style="color: var(--text-muted);"></i>
+            <h3 class="mb-3">Your Cart is Empty</h3>
+            <p class="text-secondary mb-4">Looks like you haven't added any products yet</p>
+            <a href="{% url 'product_list' %}" class="btn btn-primary btn-lg">
+                <i class="fas fa-shopping-bag me-2"></i>Start Shopping
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Store original quantities to detect changes
+const originalQuantities = {};
+{% for item in cart_items %}
+originalQuantities[{{ item.id }}] = {{ item.quantity }};
+{% endfor %}
+
+// Increase quantity
+function increaseQty(itemId, maxStock) {
+    const input = document.getElementById('qty-' + itemId);
+    let value = parseInt(input.value) || 0;
+    
+    if (value < maxStock) {
+        input.value = value + 1;
+        showUpdateButton(itemId);
+    } else {
+        showToast('Cannot exceed available stock (' + maxStock + ' units)', 'warning');
+    }
+}
+
+// Decrease quantity
+function decreaseQty(itemId) {
+    const input = document.getElementById('qty-' + itemId);
+    let value = parseInt(input.value) || 0;
+    
+    if (value > 1) {
+        input.value = value - 1;
+        showUpdateButton(itemId);
+    } else {
+        showToast('Minimum quantity is 1', 'warning');
+    }
+}
+
+// Validate quantity on direct input
+function validateQty(itemId, maxStock) {
+    const input = document.getElementById('qty-' + itemId);
+    let value = parseInt(input.value) || 0;
+    
+    if (value < 1) {
+        input.value = 1;
+        showToast('Minimum quantity is 1', 'warning');
+    } else if (value > maxStock) {
+        input.value = maxStock;
+        showToast('Maximum available: ' + maxStock + ' units', 'warning');
+    }
+    
+    showUpdateButton(itemId);
+}
+
+// Show update button if quantity changed
+function showUpdateButton(itemId) {
+    const input = document.getElementById('qty-' + itemId);
+    const updateBtn = document.getElementById('update-btn-' + itemId);
+    const currentQty = parseInt(input.value);
+    
+    if (currentQty !== originalQuantities[itemId]) {
+        updateBtn.style.display = 'block';
+    } else {
+        updateBtn.style.display = 'none';
+    }
+}
+
+// Listen for manual input changes
+document.querySelectorAll('input[type="number"]').forEach(input => {
+    input.addEventListener('input', function() {
+        const itemId = this.id.replace('qty-', '');
+        const max = parseInt(this.max);
+        let value = parseInt(this.value) || 0;
+        
+        // Real-time validation
+        if (value > max) {
+            this.value = max;
+            showToast('Maximum available: ' + max + ' units', 'warning');
+        }
+        if (value < 1 && value !== 0) {
+            this.value = 1;
+        }
+        
+        showUpdateButton(itemId);
+    });
+    
+    // Prevent non-numeric input
+    input.addEventListener('keypress', function(e) {
+        if (e.which < 48 || e.which > 57) {
+            e.preventDefault();
+        }
+    });
+});
+
+// Toast notification function
+function showToast(message, type = 'info') {
+    // Remove existing toasts
+    const existingToast = document.querySelector('.cart-toast');
+    if (existingToast) {
+        existingToast.remove();
+    }
+    
+    // Create toast
+    const toast = document.createElement('div');
+    toast.className = 'cart-toast';
+    toast.innerHTML = `
+        <div class="toast-content toast-${type}">
+            <i class="fas fa-${type === 'warning' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
+            <span>${message}</span>
+        </div>
+    `;
+    document.body.appendChild(toast);
+    
+    // Show toast
+    setTimeout(() => toast.classList.add('show'), 100);
+    
+    // Hide and remove toast
+    setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+
+// Add toast styles
+const style = document.createElement('style');
+style.textContent = `
+    .cart-toast {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        z-index: 9999;
+        opacity: 0;
+        transform: translateY(20px);
+        transition: all 0.3s ease;
+    }
+    
+    .cart-toast.show {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    
+    .toast-content {
+        background: var(--bg-card);
+        padding: 15px 25px;
+        border-radius: 10px;
+        box-shadow: var(--shadow-lg);
+        display: flex;
+        align-items: center;
+        border-left: 4px solid var(--accent-primary);
+        color: var(--text-primary);
+    }
+    
+    .toast-warning {
+        border-left-color: #ff9800;
+    }
+    
+    .toast-info {
+        border-left-color: #00bcd4;
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

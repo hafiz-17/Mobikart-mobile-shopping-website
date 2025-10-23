@@ -1,0 +1,63 @@
+{% extends 'admin/base.html' %}
+
+{% block page_title %}Settings{% endblock %}
+{% block page_subtitle %}Configure store settings{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card glass">
+            <div class="card-body p-4">
+                <h5 class="mb-4">
+                    <i class="fas fa-cog me-2"></i>Store Settings
+                </h5>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <label class="form-label">Store Name</label>
+                        <input type="text" class="form-control" value="MOBIKART" disabled>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label">Admin Email</label>
+                        <input type="email" class="form-control" value="{{ user.email }}">
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label">Currency</label>
+                        <select class="form-select">
+                            <option selected>INR (₹)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="emailNotif" checked>
+                            <label class="form-check-label" for="emailNotif">
+                                Email Notifications
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="lowStock" checked>
+                            <label class="form-check-label" for="lowStock">
+                                Low Stock Alerts
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <hr style="border-color: var(--border-color);">
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Save Settings
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

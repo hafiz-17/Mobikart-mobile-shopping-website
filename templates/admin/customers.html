@@ -1,0 +1,137 @@
+{% extends 'admin/base.html' %}
+
+{% block page_title %}Customers{% endblock %}
+{% block page_subtitle %}Manage customer accounts{% endblock %}
+
+{% block content %}
+<style>
+    /* Apply black background to all table cells and headers */
+    table.table tbody tr td,
+    table.table thead tr th {
+        background-color: #000 !important;
+        color: #fff !important;
+        border-color: #222 !important;
+    }
+
+    /* Optional: make hover effect slightly lighter */
+    table.table-hover tbody tr:hover td {
+        background-color: #111 !important;
+    }
+
+    /* Style for the empty table state */
+    table.table tbody tr.empty-row td {
+        background-color: #000 !important;
+        color: #aaa !important;
+    }
+
+    /* Style icons and badges to contrast well */
+    .badge {
+        color: #fff !important;
+    }
+</style>
+<!-- Search -->
+<div class="card glass mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Search Customers</label>
+                <input type="text" class="form-control" name="search" 
+                       value="{{ search_query }}" placeholder="Username, email...">
+            </div>
+            
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="fas fa-search me-2"></i>Search
+                </button>
+                <a href="{% url 'admin_customers' %}" class="btn btn-secondary">
+                    <i class="fas fa-redo me-2"></i>Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Customers Table -->
+<div class="card glass">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="mb-0">
+                <i class="fas fa-users me-2"></i>All Customers ({{ customers.count }})
+            </h5>
+            <button class="btn btn-sm btn-outline-success">
+                <i class="fas fa-file-excel me-2"></i>Export
+            </button>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Customer</th>
+                        <th>Email</th>
+                        <th>Joined</th>
+                        <th>Orders</th>
+                        <th>Total Spent</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for customer in customers %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-circle me-3" 
+                                     style="width: 40px; height: 40px; border-radius: 50%; background: var(--gradient-1); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                                    {{ customer.username|first|upper }}
+                                </div>
+                                <div>
+                                    <strong>{{ customer.username }}</strong>
+                                    {% if customer.first_name %}
+                                        <br><small class="text-muted">{{ customer.first_name }} {{ customer.last_name }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ customer.email }}</td>
+                        <td>{{ customer.date_joined|date:"M d, Y" }}</td>
+                        <td>
+                            <span class="badge bg-primary">{{ customer.total_orders }} orders</span>
+                        </td>
+                        <td>
+                            {% if customer.total_spent %}
+                                <strong>₹{{ customer.total_spent|floatformat:0 }}</strong>
+                            {% else %}
+                                <span class="text-muted">₹0</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-info" 
+                                    onclick="viewCustomerDetails({{ customer.id }})"
+                                    title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No customers found</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function viewCustomerDetails(customerId) {
+    // You can implement a modal or redirect to customer detail page
+    alert('Customer details modal - Coming soon!');
+}
+</script>
+{% endblock %}

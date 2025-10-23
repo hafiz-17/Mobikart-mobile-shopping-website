@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Admin Panel - MOBIKART{% endblock %}</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/dark-theme.css' %}">
+    
+    <style>
+        table, th, thead, td{
+            background-color: black;
+        }
+        .admin-sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 250px;
+            background: var(--bg-secondary);
+            padding: 20px 0;
+            overflow-y: auto;
+            border-right: 1px solid var(--border-color);
+            z-index: 1000;
+        }
+        
+        .admin-content {
+            margin-left: 250px;
+            padding: 30px;
+            min-height: 100vh;
+        }
+        
+        .admin-nav-item {
+            padding: 12px 25px;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            text-decoration: none;
+            transition: all 0.3s;
+            margin: 5px 15px;
+            border-radius: 10px;
+        }
+        
+        .admin-nav-item:hover,
+        .admin-nav-item.active {
+            background: var(--bg-hover);
+            color: var(--accent-primary);
+        }
+        
+        .admin-nav-item i {
+            width: 20px;
+            text-align: center;
+        }
+        
+        .stat-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 15px;
+            padding: 25px;
+            transition: all 0.3s;
+        }
+        
+        .stat-box:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        .admin-header {
+            background: var(--bg-card);
+            padding: 20px 30px;
+            border-bottom: 1px solid var(--border-color);
+            margin: -30px -30px 30px -30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .quick-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .admin-sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .admin-sidebar.show {
+                transform: translateX(0);
+            }
+            
+            .admin-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="admin-sidebar">
+        <div class="text-center mb-4">
+            <h4 class="gradient-text">
+                <i class="fas fa-mobile-alt"></i> MOBIKART
+            </h4>
+            <p class="text-muted small mb-0">Admin Panel</p>
+        </div>
+        
+        <nav>
+            <a href="{% url 'admin_dashboard' %}" class="admin-nav-item {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">
+                <i class="fas fa-th-large"></i>
+                <span>Dashboard</span>
+            </a>
+            
+            <a href="{% url 'admin_orders' %}" class="admin-nav-item {% if 'orders' in request.path %}active{% endif %}">
+                <i class="fas fa-shopping-bag"></i>
+                <span>Orders</span>
+            </a>
+            
+            <a href="{% url 'admin_products' %}" class="admin-nav-item {% if 'products' in request.path %}active{% endif %}">
+                <i class="fas fa-box"></i>
+                <span>Products</span>
+            </a>
+            
+            <a href="{% url 'admin_customers' %}" class="admin-nav-item {% if 'customers' in request.path %}active{% endif %}">
+                <i class="fas fa-users"></i>
+                <span>Customers</span>
+            </a>
+            
+            <a href="{% url 'admin_analytics' %}" class="admin-nav-item {% if 'analytics' in request.path %}active{% endif %}">
+                <i class="fas fa-chart-line"></i>
+                <span>Analytics</span>
+            </a>
+            
+            <hr style="border-color: var(--border-color); margin: 20px 15px;">
+            
+            <a href="{% url 'home' %}" class="admin-nav-item">
+                <i class="fas fa-home"></i>
+                <span>View Website</span>
+            </a>
+            
+            <a href="/admin/" class="admin-nav-item" target="_blank">
+                <i class="fas fa-cog"></i>
+                <span>Django Admin</span>
+            </a>
+            
+            <a href="{% url 'admin_settings' %}" class="admin-nav-item {% if 'settings' in request.path %}active{% endif %}">
+                <i class="fas fa-sliders-h"></i>
+                <span>Settings</span>
+            </a>
+            
+            <a href="{% url 'logout' %}" class="admin-nav-item">
+                <i class="fas fa-sign-out-alt"></i>
+                <span>Logout</span>
+            </a>
+        </nav>
+    </div>
+    
+    <!-- Main Content -->
+    <div class="admin-content">
+        <!-- Header -->
+        <div class="admin-header">
+            <div>
+                <h3 class="mb-0">{% block page_title %}Dashboard{% endblock %}</h3>
+                <p class="text-muted mb-0">{% block page_subtitle %}Welcome back, {{ user.username }}{% endblock %}</p>
+            </div>
+            <div class="quick-actions">
+                <a href="{% url 'admin_product_add' %}" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>Add Product
+                </a>
+            </div>
+        </div>
+        
+        <!-- Messages -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        <!-- Page Content -->
+        {% block content %}{% endblock %}
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

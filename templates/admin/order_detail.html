@@ -1,0 +1,162 @@
+{% extends 'admin/base.html' %}
+
+{% block page_title %}Order #{{ order.order_number }}{% endblock %}
+{% block page_subtitle %}Manage order details and status{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <!-- Order Items -->
+        <div class="card glass mb-4">
+            <div class="card-body">
+                <h5 class="mb-4">
+                    <i class="fas fa-shopping-bag me-2"></i>Order Items
+                </h5>
+                
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Price</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in order.items.all %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if item.product.image %}
+                                            <img src="{{ item.product.image.url }}" 
+                                                 style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px;" 
+                                                 class="me-3">
+                                        {% endif %}
+                                        <div>
+                                            <h6 class="mb-0">{{ item.product.name }}</h6>
+                                            <small class="text-muted">{{ item.product.brand }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ item.quantity }}</td>
+                                <td>₹{{ item.price }}</td>
+                                <td><strong>₹{{ item.subtotal }}</strong></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-light">
+                                <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                <td><h5 class="mb-0 price-tag">₹{{ order.total_amount }}</h5></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Update Status -->
+        <div class="card glass">
+            <div class="card-body">
+                <h5 class="mb-4">
+                    <i class="fas fa-edit me-2"></i>Update Order Status
+                </h5>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <label class="form-label">Current Status</label>
+                        <div class="d-flex gap-2 flex-wrap">
+                            {% for value, label in status_choices %}
+                                <label class="btn btn-outline-primary {% if order.status == value %}active{% endif %}">
+                                    <input type="radio" name="status" value="{{ value }}" 
+                                           {% if order.status == value %}checked{% endif %} class="d-none">
+                                    {{ label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save me-2"></i>Update Status
+                    </button>
+                    
+                    <a href="{% url 'admin_orders' %}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back to Orders
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <!-- Order Info -->
+        <div class="card glass mb-4">
+            <div class="card-body">
+                <h5 class="mb-4">
+                    <i class="fas fa-info-circle me-2"></i>Order Information
+                </h5>
+                
+                <div class="mb-3">
+                    <small class="text-muted">Order Number</small>
+                    <h6>{{ order.order_number }}</h6>
+                </div>
+                
+                <div class="mb-3">
+                    <small class="text-muted">Order Date</small>
+                    <h6>{{ order.created_at|date:"F d, Y h:i A" }}</h6>
+                </div>
+                
+                <div class="mb-3">
+                    <small class="text-muted">Payment Status</small>
+                    <div>
+                        {% if order.payment_status %}
+                            <span class="badge bg-success">Paid</span>
+                        {% else %}
+                            <span class="badge bg-danger">Pending</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <small class="text-muted">Payment ID</small>
+                    <h6 class="small">{{ order.payment_id|truncatechars:30 }}</h6>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Customer Info -->
+        <div class="card glass mb-4">
+            <div class="card-body">
+                <h5 class="mb-4">
+                    <i class="fas fa-user me-2"></i>Customer Details
+                </h5>
+                
+                <div class="mb-3">
+                    <small class="text-muted">Name</small>
+                    <h6>{{ order.full_name }}</h6>
+                </div>
+                
+                <div class="mb-3">
+                    <small class="text-muted">Email</small>
+                    <h6>{{ order.email }}</h6>
+                </div>
+                
+                <div class="mb-3">
+                    <small class="text-muted">Phone</small>
+                    <h6>{{ order.phone }}</h6>
+                </div>
+                
+                <div class="mb-0">
+                    <small class="text-muted">Shipping Address</small>
+                    <p class="mb-0">{{ order.address }}</p>
+                    <p class="mb-0">{{ order.city }}, {{ order.state }}</p>
+                    <p class="mb-0">{{ order.pincode }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

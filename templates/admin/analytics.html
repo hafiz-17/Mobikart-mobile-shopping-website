@@ -1,0 +1,158 @@
+{% extends 'admin/base.html' %}
+
+{% block page_title %}Analytics{% endblock %}
+{% block page_subtitle %}View sales analytics and insights{% endblock %}
+
+{% block content %}
+<style>
+    /* Apply black background to all table cells and headers */
+    table.table tbody tr td,
+    table.table thead tr th {
+        background-color: #000 !important;
+        color: #fff !important;
+        border-color: #222 !important;
+    }
+
+    /* Optional: make hover effect slightly lighter */
+    table.table-hover tbody tr:hover td {
+        background-color: #111 !important;
+    }
+
+    /* Style for the empty table state */
+    table.table tbody tr.empty-row td {
+        background-color: #000 !important;
+        color: #aaa !important;
+    }
+
+    /* Style icons and badges to contrast well */
+    .badge {
+        color: #fff !important;
+    }
+</style>
+<div class="row g-4 mb-4">
+    <!-- Sales Chart -->
+    <div class="col-lg-8">
+        <div class="card glass">
+            <div class="card-body">
+                <h5 class="mb-4">
+                    <i class="fas fa-chart-line me-2"></i>Revenue Overview (Last 30 Days)
+                </h5>
+                <canvas id="revenueChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Category Sales -->
+    <div class="col-lg-4">
+        <div class="card glass">
+            <div class="card-body">
+                <h5 class="mb-4">
+                    <i class="fas fa-chart-pie me-2"></i>Top Categories
+                </h5>
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Customers -->
+<div class="card glass">
+    <div class="card-body">
+        <h5 class="mb-4">
+            <i class="fas fa-crown me-2"></i>Top Customers
+        </h5>
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Customer</th>
+                        <th>Orders</th>
+                        <th>Total Spent</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for customer in top_customers %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ customer.username }}</td>
+                        <td>{{ customer.order_count }}</td>
+                        <td><strong>₹{{ customer.total_spent|floatformat:0 }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Revenue Chart
+const revenueData = {{ daily_revenue|safe }};
+const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+new Chart(revenueCtx, {
+    type: 'line',
+    data: {
+        labels: revenueData.map(d => d.date),
+        datasets: [{
+            label: 'Revenue',
+            data: revenueData.map(d => d.revenue),
+            borderColor: '#667eea',
+            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        plugins: {
+            legend: {
+                labels: { color: '#e8eaf6' }
+            }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: { color: '#9fa8da' },
+                grid: { color: 'rgba(255, 255, 255, 0.1)' }
+            },
+            x: {
+                ticks: { color: '#9fa8da' },
+                grid: { color: 'rgba(255, 255, 255, 0.1)' }
+            }
+        }
+    }
+});
+
+// Category Chart
+const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+new Chart(categoryCtx, {
+    type: 'doughnut',
+    data: {
+        labels: [{% for cat in category_sales %}'{{ cat.product__category__name }}',{% endfor %}],
+        datasets: [{
+            data: [{% for cat in category_sales %}{{ cat.total }},{% endfor %}],
+            backgroundColor: [
+                '#667eea',
+                '#764ba2',
+                '#f093fb',
+                '#4facfe',
+                '#00f2fe'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom',
+                labels: { color: '#e8eaf6' }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

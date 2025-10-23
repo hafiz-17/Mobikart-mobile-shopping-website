@@ -1,0 +1,133 @@
+{% extends 'shop/base.html' %}
+
+{% block content %}
+<div class="container my-5">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'home' %}" style="color: var(--accent-primary);">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'product_list' %}" style="color: var(--accent-primary);">Products</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ product.name }}</li>
+        </ol>
+    </nav>
+
+    <div class="row g-5">
+        <!-- Product Image -->
+        <div class="col-lg-6">
+            <div class="card glass p-4">
+                {% if product.image %}
+                    <img src="{{ product.image.url }}" class="img-fluid rounded" alt="{{ product.name }}" style="max-height: 500px; object-fit: contain;">
+                {% else %}
+                    <div class="d-flex align-items-center justify-content-center" style="height: 500px; background: var(--bg-tertiary); border-radius: 10px;">
+                        <i class="fas fa-mobile-alt fa-10x text-muted"></i>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Product Details -->
+        <div class="col-lg-6">
+            <div class="mb-3">
+                <span class="badge mb-2" style="background: var(--gradient-1); font-size: 0.9rem;">
+                    {{ product.category.name }}
+                </span>
+            </div>
+            
+            <h1 class="mb-3">{{ product.name }}</h1>
+            
+            <div class="mb-3">
+                <span class="badge bg-secondary">
+                    <i class="fas fa-tag me-1"></i>{{ product.brand }}
+                </span>
+            </div>
+            
+            <div class="price-tag mb-4" style="font-size: 2.5rem;">₹{{ product.price|floatformat:0 }}</div>
+            
+            {% if product.in_stock %}
+                <div class="alert alert-success d-inline-flex align-items-center mb-4">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>In Stock</strong> - {{ product.stock }} units available
+                </div>
+            {% else %}
+                <div class="alert alert-danger d-inline-flex align-items-center mb-4">
+                    <i class="fas fa-times-circle me-2"></i>
+                    <strong>Out of Stock</strong>
+                </div>
+            {% endif %}
+            
+            <div class="card glass p-4 mb-4">
+                <h5 class="mb-3">
+                    <i class="fas fa-info-circle me-2"></i>Description
+                </h5>
+                <p class="text-secondary mb-0">{{ product.description }}</p>
+            </div>
+            
+            <div class="card glass p-4 mb-4">
+                <h5 class="mb-3">
+                    <i class="fas fa-list me-2"></i>Specifications
+                </h5>
+                <ul class="list-unstyled mb-0">
+                    {% for spec in product.specifications.splitlines %}
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            <span class="text-secondary">{{ spec }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            
+            {% if user.is_authenticated %}
+                {% if product.in_stock %}
+                    <a href="{% url 'add_to_cart' product.id %}" class="btn btn-primary btn-lg w-100 glow-on-hover">
+                        <i class="fas fa-cart-plus me-2"></i>Add to Cart
+                    </a>
+                {% else %}
+                    <button class="btn btn-secondary btn-lg w-100" disabled>
+                        <i class="fas fa-times-circle me-2"></i>Out of Stock
+                    </button>
+                {% endif %}
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-primary btn-lg w-100">
+                    <i class="fas fa-sign-in-alt me-2"></i>Login to Purchase
+                </a>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Related Products -->
+    {% if related_products %}
+    <div class="mt-5 pt-5">
+        <div class="text-center mb-5">
+            <h2 class="mb-3">Related Products</h2>
+            <p class="text-secondary">You might also be interested in these products</p>
+        </div>
+        
+        <div class="row g-4">
+            {% for product in related_products %}
+            <div class="col-lg-3 col-md-6">
+                <div class="card product-card h-100">
+                    <div class="position-relative">
+                        {% if product.image %}
+                            <img src="{{ product.image.url }}" class="card-img-top product-image" alt="{{ product.name }}">
+                        {% else %}
+                            <div class="product-image d-flex align-items-center justify-content-center" style="background: var(--bg-tertiary);">
+                                <i class="fas fa-mobile-alt fa-5x text-muted"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-body">
+                        <h6 class="card-title">{{ product.name|truncatewords:5 }}</h6>
+                        <p class="text-muted small"><i class="fas fa-tag me-1"></i>{{ product.brand }}</p>
+                        <div class="price-tag mb-3">₹{{ product.price|floatformat:0 }}</div>
+                        <a href="{% url 'product_detail' product.id %}" class="btn btn-primary btn-sm w-100">
+                            <i class="fas fa-eye me-1"></i>View Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,299 @@
+{% extends 'shop/base.html' %}
+
+{% block extra_css %}
+<style>
+    .StripeElement {
+        box-sizing: border-box;
+        height: 45px;
+        padding: 12px 15px;
+        border: 1px solid var(--border-color);
+        border-radius: 10px;
+        background-color: var(--bg-tertiary);
+        box-shadow: var(--shadow-sm);
+        transition: all 0.3s ease;
+    }
+    
+    .StripeElement--focus {
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+    
+    .StripeElement--invalid {
+        border-color: var(--danger);
+    }
+    
+    .StripeElement--webkit-autofill {
+        background-color: var(--bg-tertiary) !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="text-center mb-5">
+        <h1 class="display-5 mb-3">
+            <i class="fas fa-credit-card me-3"></i>Checkout
+        </h1>
+        <p class="text-secondary">Complete your purchase securely</p>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <!-- Shipping Information -->
+            <div class="card glass mb-4">
+                <div class="card-body p-4">
+                    <h4 class="mb-4">
+                        <i class="fas fa-shipping-fast me-2"></i>Shipping Information
+                    </h4>
+                    
+                    <form id="checkout-form" method="post" action="{% url 'order_success' %}">
+                        {% csrf_token %}
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="full_name" class="form-label">Full Name *</label>
+                                <input type="text" class="form-control" id="full_name" name="full_name" 
+                                       value="{{ user.get_full_name }}" placeholder="John Doe" required>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="email" class="form-label">Email Address *</label>
+                                <input type="email" class="form-control" id="email" name="email" 
+                                       value="{{ user.email }}" placeholder="john@example.com" required>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="phone" class="form-label">Phone Number *</label>
+                                <input type="tel" class="form-control" id="phone" name="phone" 
+                                       value="{{ profile.phone }}" placeholder="+91 9876543210" required>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="pincode" class="form-label">Pincode *</label>
+                                <input type="text" class="form-control" id="pincode" name="pincode" 
+                                       value="{{ profile.pincode }}" placeholder="400001" required>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="address" class="form-label">Street Address *</label>
+                            <textarea class="form-control" id="address" name="address" rows="3" 
+                                      placeholder="123 Main Street, Apartment 4B" required>{{ profile.address }}</textarea>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="city" class="form-label">City *</label>
+                                <input type="text" class="form-control" id="city" name="city" 
+                                       value="{{ profile.city }}" placeholder="Mumbai" required>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="state" class="form-label">State *</label>
+                                <input type="text" class="form-control" id="state" name="state" 
+                                       value="{{ profile.state }}" placeholder="Maharashtra" required>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Payment Information -->
+            <div class="card glass">
+                <div class="card-body p-4">
+                    <h4 class="mb-4">
+                        <i class="fas fa-lock me-2"></i>Payment Information
+                    </h4>
+                    
+                    <div class="alert alert-info mb-4">
+                        <i class="fas fa-shield-alt me-2"></i>
+                        Your payment information is secure and encrypted
+                    </div>
+                    
+                    <form id="payment-form">
+                        <div class="mb-3">
+                            <label for="card-element" class="form-label">Credit or Debit Card</label>
+                            <div id="card-element"></div>
+                            <div id="card-errors" class="text-danger mt-2" role="alert"></div>
+                        </div>
+                        
+                        <div class="d-flex align-items-center text-muted small">
+                            <i class="fas fa-lock me-2"></i>
+                            <span>Secured by Stripe</span>
+                            <span class="ms-auto">
+                                <i class="fab fa-cc-visa fa-2x me-2"></i>
+                                <i class="fab fa-cc-mastercard fa-2x me-2"></i>
+                                <i class="fab fa-cc-amex fa-2x"></i>
+                            </span>
+                        </div>
+                    </form>
+                    
+                    <input type="hidden" id="payment_id" name="payment_id" form="checkout-form">
+                    
+                    <button type="submit" form="checkout-form" class="btn btn-primary btn-lg w-100 mt-4 glow-on-hover" id="submit-button">
+                        <span id="button-text">
+                            <i class="fas fa-lock me-2"></i>Pay ₹{{ total }}
+                        </span>
+                        <div class="spinner-border spinner-border-sm d-none" id="spinner" role="status">
+                            <span class="visually-hidden">Processing...</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Order Summary Sidebar -->
+        <div class="col-lg-4">
+            <div class="card glass sticky-top" style="top: 100px;">
+                <div class="card-body p-4">
+                    <h4 class="mb-4">
+                        <i class="fas fa-receipt me-2"></i>Order Summary
+                    </h4>
+                    <hr style="border-color: var(--border-color);">
+                    
+                    <div class="mb-3" style="max-height: 300px; overflow-y: auto;">
+                        {% for item in cart_items %}
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-3" style="border-bottom: 1px solid var(--border-color);">
+                            <div class="d-flex align-items-center">
+                                {% if item.product.image %}
+                                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px;" class="me-3">
+                                {% endif %}
+                                <div>
+                                    <h6 class="mb-0 small">{{ item.product.name|truncatewords:4 }}</h6>
+                                    <small class="text-muted">Qty: {{ item.quantity }}</small>
+                                </div>
+                            </div>
+                            <strong>₹{{ item.subtotal }}</strong>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <hr style="border-color: var(--border-color);">
+                    
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-secondary">Subtotal</span>
+                        <strong>₹{{ total }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-secondary">Shipping</span>
+                        <strong class="text-success">Free</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-secondary">Tax</span>
+                        <strong>Included</strong>
+                    </div>
+                    
+                    <hr style="border-color: var(--border-color);">
+                    
+                    <div class="d-flex justify-content-between mb-0">
+                        <h5>Total</h5>
+                        <h5 class="price-tag" style="font-size: 1.8rem;">₹{{ total }}</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://js.stripe.com/v3/"></script>
+<script>
+    // Initialize Stripe
+    const stripe = Stripe('{{ stripe_public_key }}');
+    const elements = stripe.elements();
+    
+    // Custom styling
+    const style = {
+        base: {
+            color: '#e8eaf6',
+            fontFamily: 'Inter, sans-serif',
+            fontSize: '16px',
+            '::placeholder': {
+                color: '#7986cb'
+            }
+        },
+        invalid: {
+            color: '#f44336',
+            iconColor: '#f44336'
+        }
+    };
+    
+    // Create card element
+    const cardElement = elements.create('card', {style: style});
+    cardElement.mount('#card-element');
+    
+    // Handle real-time validation errors
+    cardElement.on('change', function(event) {
+        const displayError = document.getElementById('card-errors');
+        if (event.error) {
+            displayError.textContent = event.error.message;
+        } else {
+            displayError.textContent = '';
+        }
+    });
+    
+    // Handle form submission
+    const form = document.getElementById('checkout-form');
+    const submitButton = document.getElementById('submit-button');
+    const buttonText = document.getElementById('button-text');
+    const spinner = document.getElementById('spinner');
+    
+    form.addEventListener('submit', async function(event) {
+        event.preventDefault();
+        
+        // Disable button and show loading
+        submitButton.disabled = true;
+        buttonText.classList.add('d-none');
+        spinner.classList.remove('d-none');
+        
+        try {
+            // Create payment intent
+            const response = await fetch("{% url 'create_payment_intent' %}", {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json',
+                }
+            });
+            
+            const {clientSecret, error} = await response.json();
+            
+            if (error) {
+                throw new Error(error);
+            }
+            
+            // Confirm payment
+            const {error: stripeError, paymentIntent} = await stripe.confirmCardPayment(clientSecret, {
+                payment_method: {
+                    card: cardElement,
+                    billing_details: {
+                        name: document.getElementById('full_name').value,
+                        email: document.getElementById('email').value,
+                        phone: document.getElementById('phone').value,
+                    }
+                }
+            });
+            
+            if (stripeError) {
+                document.getElementById('card-errors').textContent = stripeError.message;
+                submitButton.disabled = false;
+                buttonText.classList.remove('d-none');
+                spinner.classList.add('d-none');
+            } else {
+                if (paymentIntent.status === 'succeeded') {
+                    document.getElementById('payment_id').value = paymentIntent.id;
+                    form.submit();
+                }
+            }
+        } catch (error) {
+            document.getElementById('card-errors').textContent = error.message;
+            submitButton.disabled = false;
+            buttonText.classList.remove('d-none');
+            spinner.classList.add('d-none');
+        }
+    });
+</script>
+{% endblock %}

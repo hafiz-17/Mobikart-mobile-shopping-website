@@ -1,0 +1,176 @@
+{% extends 'admin/base.html' %}
+
+{% block page_title %}Orders Management{% endblock %}
+{% block page_subtitle %}View and manage all customer orders{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="card glass mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Search</label>
+                <input type="text" class="form-control" name="search" 
+                       value="{{ search_query }}" placeholder="Order number, customer name...">
+            </div>
+            
+            <div class="col-md-3">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Status</option>
+                    <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="processing" {% if status_filter == 'processing' %}selected{% endif %}>Processing</option>
+                    <option value="shipped" {% if status_filter == 'shipped' %}selected{% endif %}>Shipped</option>
+                    <option value="delivered" {% if status_filter == 'delivered' %}selected{% endif %}>Delivered</option>
+                    <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+            
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary me-2">
+                    <i class="fas fa-search me-2"></i>Filter
+                </button>
+                <a href="{% url 'admin_orders' %}" class="btn btn-secondary">
+                    <i class="fas fa-redo me-2"></i>Reset
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Orders Table -->
+<div class="card glass">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h5 class="mb-0">
+                <i class="fas fa-list me-2"></i>All Orders ({{ orders.count }})
+            </h5>
+            <div>
+                <button class="btn btn-sm btn-outline-primary" onclick="window.print()">
+                    <i class="fas fa-print me-2"></i>Print
+                </button>
+                <button class="btn btn-sm btn-outline-success">
+                    <i class="fas fa-file-excel me-2"></i>Export
+                </button>
+            </div>
+        </div>
+        
+        <div class="table-responsive">
+            <table class="table table-hover" style="background-color: black;">
+                <thead class="table-light" style="background-color: black;">
+                    <tr>
+                        <th style="background-color: black;">Order #</th>
+                        <th style="background-color: black;">Customer</th>
+                        <th style="background-color: black;">Date</th>
+                        <th style="background-color: black;">Items</th>
+                        <th style="background-color: black;">Amount</th>
+                        <th style="background-color: black;">Payment</th>
+                        <th style="background-color: black;">Status</th>
+                        <th style="background-color: black;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td style="background-color: black;">
+                            <strong>{{ order.order_number }}</strong>
+                        </td>
+                        <td style="background-color: black;">
+                            <div>
+                                <div>{{ order.user.username }}</div>
+                                <small class="text-muted">{{ order.email }}</small>
+                            </div>
+                        </td>
+                        <td style="background-color: black;">
+                            <div>{{ order.created_at|date:"M d, Y" }}</div>
+                            <small class="text-muted">{{ order.created_at|date:"h:i A" }}</small>
+                        </td>
+                        <td style="background-color: black;">{{ order.items.count }} items</td>
+                        <td style="background-color: black;"><strong>₹{{ order.total_amount }}</strong></td>
+                        <td style="background-color: black;">
+                            {% if order.payment_status %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check-circle"></i> Paid
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger">
+                                    <i class="fas fa-times-circle"></i> Unpaid
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td style="background-color: black;">
+                            {% if order.status == 'pending' %}
+                                <span class="badge bg-warning">
+                                    <i class="fas fa-clock"></i> Pending
+                                </span>
+                            {% elif order.status == 'processing' %}
+                                <span class="badge bg-info">
+                                    <i class="fas fa-cog fa-spin"></i> Processing
+                                </span>
+                            {% elif order.status == 'shipped' %}
+                                <span class="badge bg-primary">
+                                    <i class="fas fa-shipping-fast"></i> Shipped
+                                </span>
+                            {% elif order.status == 'delivered' %}
+                                <span class="badge bg-success">
+                                    <i class="fas fa-check-circle"></i> Delivered
+                                </span>
+                            {% else %}
+                                <span class="badge bg-danger">
+                                    <i class="fas fa-ban"></i> Cancelled
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td style="background-color: black;">
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'admin_order_detail' order.id %}" 
+                                   class="btn btn-sm btn-primary" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <button class="btn btn-sm btn-success" 
+                                        onclick="updateQuickStatus({{ order.id }}, 'delivered')"
+                                        title="Mark as Delivered">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td style="background-color: black;" colspan="8" class="text-center py-5">
+                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No orders found</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateQuickStatus(orderId, status) {
+    if (confirm('Are you sure you want to update this order status?')) {
+        fetch(`/admin-panel/orders/${orderId}/quick-update/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ status: status })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Failed to update order status');
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

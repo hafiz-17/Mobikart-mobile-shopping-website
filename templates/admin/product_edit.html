@@ -1,0 +1,156 @@
+{% extends 'admin/base.html' %}
+
+{% block page_title %}Edit Product{% endblock %}
+{% block page_subtitle %}Update product information{% endblock %}
+
+{% block content %}
+
+<style>
+    /* Apply black background to all table cells and headers */
+    table.table tbody tr td,
+    table.table thead tr th {
+        background-color: #000 !important;
+        color: #fff !important;
+        border-color: #222 !important;
+    }
+
+    /* Optional: make hover effect slightly lighter */
+    table.table-hover tbody tr:hover td {
+        background-color: #111 !important;
+    }
+
+    /* Style for the empty table state */
+    table.table tbody tr.empty-row td {
+        background-color: #000 !important;
+        color: #aaa !important;
+    }
+
+    /* Style icons and badges to contrast well */
+    .badge {
+        color: #fff !important;
+    }
+</style>
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card glass">
+            <div class="card-body p-4">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <div class="row">
+                        <div class="col-md-8 mb-4">
+                            <label class="form-label">Product Name *</label>
+                            <input type="text" class="form-control" name="name" required 
+                                   value="{{ product.name }}">
+                        </div>
+                        
+                        <div class="col-md-4 mb-4">
+                            <label class="form-label">Brand *</label>
+                            <input type="text" class="form-control" name="brand" required 
+                                   value="{{ product.brand }}">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label">Category *</label>
+                            <select name="category" class="form-select" required>
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}" 
+                                            {% if product.category.id == category.id %}selected{% endif %}>
+                                        {{ category.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-3 mb-4">
+                            <label class="form-label">Price (₹) *</label>
+                            <input type="number" class="form-control" name="price" step="0.01" required 
+                                   value="{{ product.price }}">
+                        </div>
+                        
+                        <div class="col-md-3 mb-4">
+                            <label class="form-label">Stock Quantity *</label>
+                            <input type="number" class="form-control" name="stock" required 
+                                   value="{{ product.stock }}">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label">Product Image</label>
+                        
+                        {% if product.image %}
+                        <div class="mb-3">
+                            <img src="{{ product.image.url }}" 
+                                 style="max-width: 200px; border-radius: 10px;">
+                            <p class="text-muted small mt-2">Current image</p>
+                        </div>
+                        {% endif %}
+                        
+                        <input type="file" class="form-control" name="image" accept="image/*" 
+                               onchange="previewImage(event)">
+                        <small class="text-muted">Leave empty to keep current image</small>
+                        
+                        <div id="imagePreview" class="mt-3" style="display: none;">
+                            <img id="preview" style="max-width: 200px; border-radius: 10px;">
+                            <p class="text-muted small mt-2">New image preview</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label">Description *</label>
+                        <textarea class="form-control" name="description" rows="4" required>{{ product.description }}</textarea>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label">Specifications</label>
+                        <textarea class="form-control" name="specifications" rows="6">{{ product.specifications }}</textarea>
+                        <small class="text-muted">Enter each specification on a new line</small>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="is_active" id="is_active" 
+                                   {% if product.is_active %}checked{% endif %}>
+                            <label class="form-check-label" for="is_active">
+                                <strong>Active</strong> (Product will be visible on website)
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <hr style="border-color: var(--border-color);">
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Update Product
+                        </button>
+                        <a href="{% url 'admin_products' %}" class="btn btn-secondary">
+                            <i class="fas fa-times me-2"></i>Cancel
+                        </a>
+                        <a href="{% url 'product_detail' product.id %}" class="btn btn-info" target="_blank">
+                            <i class="fas fa-external-link-alt me-2"></i>View on Website
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewImage(event) {
+    const file = event.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('imagePreview').style.display = 'block';
+            document.getElementById('preview').src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+}
+</script>
+{% endblock %}
